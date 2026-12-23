@@ -241,7 +241,7 @@ async function saveLog(){
 function savePlan(){ PLAN.forEach((p,i)=>{ p.cig=+document.getElementById('pc'+i).value; p.vape=+document.getElementById('pv'+i).value; p.shisha=+document.getElementById('ps'+i).value; }); localStorage.setItem('plan90',JSON.stringify(PLAN)); alert('تم حفظ الخطة ✅'); render(); }
 async function delUser(id){ if(confirm('تحذف العضو؟')){ await supa.from('logs').delete().eq('user_id',id); await supa.from('users').delete().eq('id',id); render(); } }
 render();
-</scrip>
+</script>
   <script>
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js') }
 </script>
