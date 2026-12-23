@@ -1,68 +1,160 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>رحلة التعافي</title><script src="https://cdn.tailwindcss.com"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>body{font-family:system-ui}.card{background:white;border-radius:20px;padding:16px;box-shadow:0 4px 20px rgba(0,0,0,.06)}input{width:100%;padding:12px;border:1px solid #e5e7eb;border-radius:12px;margin-top:6px}</style></head><body class="bg-[#f8f7f4] min-h-screen"><div id="app" class="max-w-md mx-auto p-4"></div><script>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رحلة التعافي - 90 يوم</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:system-ui}
+.card{background:white;border-radius:20px;padding:16px;box-shadow:0 4px 20px rgba(0,0,0,.06)}
+input{width:100%;padding:12px;border:1px solid #e5e7eb;border-radius:12px;margin-top:6px}
+.admin-input{padding:8px!important}
+</style>
+</head>
+<body class="bg-[#f8f7f4] min-h-screen">
+<div id="app" class="max-w-md mx-auto p-4"><p class="text-center pt-10">جاري التحميل...</p></div>
+<script>
 const supa = supabase.createClient("https://pifafmpaebphjrxzbsat.supabase.co","sb_publishable_iD4xMhKCpIYSWYhUOf99FA_UQo50FUc");
-let DB={users:[],logs:[]}; let cur=localStorage.getItem('cur')?parseInt(localStorage.getItem('cur')):null;
-let PLAN=JSON.parse(localStorage.getItem('plan')||'null')||[{w:1,cig:15,vape:10,shisha:2},{w:2,cig:10,vape:7,shisha:1},{w:3,cig:5,vape:4,shisha:1},{w:4,cig:2,vape:2,shisha:0},{w:5,cig:0,vape:0,shisha:0}];
+let DB={users:[],logs:[]};
+let cur=localStorage.getItem('cur') ? parseInt(localStorage.getItem('cur')) : null;
+let PLAN=JSON.parse(localStorage.getItem('plan90')||'null')||[
+{w:1,cig:20,vape:12,shisha:2},{w:2,cig:18,vape:10,shisha:2},{w:3,cig:16,vape:9,shisha:1},{w:4,cig:14,vape:8,shisha:1},{w:5,cig:12,vape:7,shisha:1},{w:6,cig:10,vape:6,shisha:1},{w:7,cig:8,vape:5,shisha:0},{w:8,cig:6,vape:4,shisha:0},{w:9,cig:5,vape:3,shisha:0},{w:10,cig:3,vape:2,shisha:0},{w:11,cig:2,vape:1,shisha:0},{w:12,cig:1,vape:0,shisha:0},{w:13,cig:0,vape:0,shisha:0}];
+let adminSearch='', adminFilter='all', showMemberId=null, adminMode=false;
 function esc(s){return String(s||'').replace(/</g,'&lt;')}
 function today(){return new Date().toISOString().slice(0,10)}
-function weekOf(u){let d=u.created_at||u.createdAt; return Math.min(Math.floor((Date.now()-new Date(d).getTime())/86400000/7)+1,5)}
-function weekStart(u){let d=new Date(u.created_at||u.createdAt); let start=new Date(d); start.setDate(d.getDate()+ (weekOf(u)-1)*7); return start.toISOString().slice(0,10)}
+function dayOf(u){let d=u.created_at||u.createdAt; return Math.min(Math.floor((Date.now()-new Date(d).getTime())/86400000)+1,90)}
+function weekOf(u){return Math.min(Math.floor((dayOf(u)-1)/7)+1,13)}
+function weekStart(u){let d=new Date(u.created_at||u.createdAt); let s=new Date(d); s.setDate(d.getDate()+(weekOf(u)-1)*7); return s.toISOString().slice(0,10)}
+function v(id){return document.getElementById(id).value.trim()}
+
 async function loadDB(){
-  let {data:users}=await supa.from('users').select('*');
-  let {data:logs}=await supa.from('logs').select('*');
-  DB.users=users||[]; DB.logs=(logs||[]).map(l=>({userId:l.user_id,date:l.date,cig:l.cig,vape:l.vape,shisha:l.shisha,pts:l.pts}));
+  try{
+    let r1=await supa.from('users').select('*');
+    let r2=await supa.from('logs').select('*');
+    DB.users=r1.data||[];
+    DB.logs=(r2.data||[]).map(l=>({userId:l.user_id,date:l.date,cig:l.cig,vape:l.vape,shisha:l.shisha,pts:l.pts}));
+  }catch(e){ console.log(e); }
 }
+
 async function render(){
   await loadDB();
   let el=document.getElementById('app');
-  if(!cur){el.innerHTML=`<div class="text-center pt-10"><div class="text-5xl">🌱</div><h1 class="text-3xl font-black mt-3">رحلة التعافي</h1><p class="text-gray-500">التخلص من التدخين • الشيشة • الفيب</p><div class="card mt-6 text-right"><h2 class="font-bold">حساب جديد / دخول</h2><label>الاسم الكامل</label><input id="name" placeholder="Khaled Borham"><label>السن</label><input id="age" type="number" placeholder="30"><div class="grid grid-cols-2 gap-2"><div><label>الطول (سم)</label><input id="height" type="number" placeholder="175"></div><div><label>الوزن</label><input id="weight" type="number" placeholder="80"></div></div><label>الإيميل</label><input id="email" placeholder="you@email.com"><label>كلمة المرور (8 حروف على الأقل)</label><input id="pass" type="password"><button onclick="signup()" class="w-full bg-black text-white py-3 rounded-xl mt-4 font-bold">إنشاء حساب</button><button onclick="login()" class="w-full bg-white border py-3 rounded-xl mt-2 font-bold">دخول بحساب موجود</button><p class="text-xs text-gray-400 mt-3 text-center">أول حساب = أدمن تلقائياً • البيانات محفوظة في Supabase</p></div></div>`;return}
-  let u=DB.users.find(x=>x.id==cur); if(!u){cur=null;localStorage.removeItem('cur');render();return}
-  el.innerHTML=u.role=='admin'&&adminMode?adminView(u):memberView(u)
+  if(!cur){
+    el.innerHTML=`<div class="text-center pt-10"><div class="text-5xl">🌱</div><h1 class="text-3xl font-black mt-3">رحلة التعافي</h1><p class="text-gray-500">90 يوم • من 20 سيجارة لصفر</p><div class="card mt-6 text-right"><h2 class="font-bold">حساب جديد / دخول</h2><label>الاسم الكامل</label><input id="name" placeholder="Khaled Borham"><label>السن</label><input id="age" type="number" placeholder="30"><div class="grid grid-cols-2 gap-2"><div><label>الطول (سم)</label><input id="height" type="number" placeholder="175"></div><div><label>الوزن</label><input id="weight" type="number" placeholder="80"></div></div><label>الإيميل</label><input id="email" placeholder="you@email.com"><label>كلمة المرور (8 حروف على الأقل)</label><input id="pass" type="password"><button onclick="signup()" class="w-full bg-black text-white py-3 rounded-xl mt-4 font-bold">إنشاء حساب</button><button onclick="login()" class="w-full bg-white border py-3 rounded-xl mt-2 font-bold">دخول بحساب موجود</button><p class="text-xs text-gray-400 mt-3 text-center">أول حساب = أدمن تلقائياً</p></div></div>`;
+    return;
+  }
+  let u=DB.users.find(x=>x.id==cur);
+  if(!u){cur=null;localStorage.removeItem('cur');render();return}
+  if(u.role=='admin' && adminMode){ el.innerHTML=adminView(u); } else { el.innerHTML=memberView(u); }
 }
-function v(id){return document.getElementById(id).value.trim()}
+
 async function signup(){
   let name=v('name'),email=v('email'),pass=v('pass');
   if(!name||!email||!pass) return alert('اكمل الاسم والإيميل والباسورد');
   if(pass.length<8) return alert('الباسورد لازم 8 حروف على الأقل');
-  let {data:ex}=await supa.from('users').select('id').eq('email',email).single();
-  if(ex) return alert('الإيميل متسجل، دوس دخول');
+  let exRes=await supa.from('users').select('id').eq('email',email).single();
+  if(exRes.data) return alert('الإيميل متسجل، دوس دخول');
   let role=DB.users.length==0?'admin':'member';
-  let {data,error}=await supa.from('users').insert([{name,age:parseInt(v('age')||0),height:parseInt(v('height')||0),weight:parseInt(v('weight')||0),email,pass,role,points:0}]).select().single();
-  if(error) return alert('خطأ: '+error.message);
-  cur=data.id; localStorage.setItem('cur',cur); render(); alert('أهلا يا '+name+' - '+(role=='admin'?'انت الأدمن 👑':'حساب عضو'));
+  let res=await supa.from('users').insert([{name,age:parseInt(v('age')||0),height:parseInt(v('height')||0),weight:parseInt(v('weight')||0),email,pass,role,points:0}]).select().single();
+  if(res.error) return alert('خطأ: '+res.error.message);
+  cur=res.data.id; localStorage.setItem('cur',cur); render(); alert('أهلا يا '+name);
 }
+
 async function login(){
-  let {data:u,error}=await supa.from('users').select('*').eq('email',v('email')).eq('pass',v('pass')).single();
-  if(error||!u) return alert('الإيميل أو الباسورد غلط');
-  cur=u.id; localStorage.setItem('cur',cur); render();
+  let email=v('email'), pass=v('pass');
+  let res=await supa.from('users').select('*').eq('email',email).eq('pass',pass).single();
+  if(res.error || !res.data) return alert('الإيميل أو الباسورد غلط');
+  cur=res.data.id; localStorage.setItem('cur',cur); render();
 }
+
 function logout(){cur=null;localStorage.removeItem('cur');render()}
-let adminMode=false;
+
 function memberView(u){
-  let w=weekOf(u),p=PLAN[w-1],logs=DB.logs.filter(x=>x.userId==u.id),ws=weekStart(u),weekLogs=logs.filter(x=>x.date>=ws),wcig=weekLogs.reduce((a,x)=>a+x.cig,0);
+  let w=weekOf(u), d=dayOf(u), p=PLAN[w-1];
+  let logs=DB.logs.filter(x=>x.userId==u.id);
+  let ws=weekStart(u);
+  let weekLogs=logs.filter(x=>x.date>=ws);
+  let wcig=weekLogs.reduce((a,x)=>a+x.cig,0);
   let todayLog=logs.find(x=>x.date==today());
   let myNotes=JSON.parse(localStorage.getItem('notes_'+u.id)||'{}');
-  return `<div class="flex justify-between"><div><h1 class="text-2xl font-black">أهلا يا ${esc(u.name)} 👋</h1><p class="text-sm text-gray-500">الأسبوع ${w} من 5 • ${u.role=='admin'?'أدمن':'عضو'}</p></div><button onclick="logout()" class="bg-white px-3 py-2 rounded-full border text-sm">خروج</button></div><div class="grid grid-cols-3 gap-2 mt-4"><div class="card text-center"><div class="text-2xl">⭐</div><b>${u.points||0}</b><p class="text-xs">نقطة</p></div><div class="card text-center"><div class="text-2xl">🔥</div><b>${logs.length}</b><p class="text-xs">يوم</p></div><div class="card text-center"><div class="text-2xl">🎯</div><b>${Math.max(0,p.cig-wcig)}</b><p class="text-xs">متبقي</p></div></div><div class="card mt-4"><h3 class="font-bold">📋 خطة الأسبوع ${w}</h3><p class="text-sm mt-2">المسموح: <b>${p.cig} سيجارة</b> • ${p.vape} فيب • ${p.shisha} شيشة</p><p class="text-sm">سجلت هذا الأسبوع: <b>${wcig} سيجارة</b></p><p class="text-xs mt-2">${wcig<=p.cig?'👏 عاش ملتزم':'⚠️ عديت الحد، قلل بكرة'}</p></div><div class="card mt-4"><h3 class="font-bold">✍️ تسجيل اليوم ${todayLog?'(تم التسجيل - تقدر تعدل)':''}</h3><div class="grid grid-cols-3 gap-2 mt-3"><div><label>🚬 سجاير</label><input id="cig" type="number" value="${todayLog?todayLog.cig:0}"></div><div><label>💨 فيب</label><input id="vape" type="number" value="${todayLog?todayLog.vape:0}"></div><div><label>🫧 شيشة</label><input id="shisha" type="number" value="${todayLog?todayLog.shisha:0}"></div></div><input id="note" placeholder="ملاحظات..." value="${esc(myNotes[today()]||'')}"><button onclick="saveLog()" class="w-full bg-black text-white py-3 rounded-xl mt-3 font-bold">${todayLog?'تعديل التسجيل':'حفظ + كسب نقاط'}</button><p class="text-xs text-gray-500 mt-2">يوم نضيف = +20 ⭐ • ملتزم = +10 ⭐ • التعديل لا يضيف نقاط مرة تانية</p></div><div class="card mt-4"><h3 class="font-bold">📊 آخر تسجيلات</h3>${logs.slice(-5).reverse().map(l=>`<div class="border-b py-2 text-sm"><div class="flex justify-between"><span>${l.date}</span><span>🚬 ${l.cig} • 💨 ${l.vape} • 🫧 ${l.shisha}</span><b class="text-green-600">+${l.pts}</b></div>${myNotes[l.date]?`<p class="text-xs text-gray-500 mt-1">📝 ${esc(myNotes[l.date])}</p>`:''}</div>`).join('')||'<p class="text-sm text-gray-400">لسه مفيش تسجيلات</p>'}</div>${u.role=='admin'?`<button onclick="adminMode=true;render()" class="w-full bg-amber-400 py-3 rounded-xl mt-4 font-bold">👑 افتح لوحة الأدمن</button>`:''}`
+  let prog=Math.round(d/90*100);
+  return `<div class="flex justify-between"><div><h1 class="text-2xl font-black">أهلا يا ${esc(u.name)} 👋</h1><p class="text-sm text-gray-500">اليوم ${d} من 90 • الأسبوع ${w} من 13</p></div><button onclick="logout()" class="bg-white px-3 py-2 rounded-full border text-sm">خروج</button></div>
+  <div class="card mt-4"><div class="flex justify-between text-sm"><b>تقدمك</b><b>${prog}%</b></div><div class="w-full bg-gray-100 rounded-full h-3 mt-2"><div class="bg-green-500 h-3 rounded-full" style="width:${prog}%"></div></div><p class="text-xs text-gray-500 mt-2">بدأت من 20 • فاضل ${90-d} يوم 💪</p></div>
+  <div class="grid grid-cols-3 gap-2 mt-4"><div class="card text-center"><div class="text-2xl">⭐</div><b>${u.points||0}</b><p class="text-xs">نقطة</p></div><div class="card text-center"><div class="text-2xl">🔥</div><b>${logs.length}</b><p class="text-xs">يوم</p></div><div class="card text-center"><div class="text-2xl">🎯</div><b>${Math.max(0,p.cig-wcig)}</b><p class="text-xs">متبقي</p></div></div>
+  <div class="card mt-4"><h3 class="font-bold">📋 خطة الأسبوع ${w}</h3><p class="text-sm mt-2">المسموح: <b>${p.cig} سيجارة</b> • ${p.vape} فيب • ${p.shisha} شيشة</p><p class="text-sm">سجلت هذا الأسبوع: <b>${wcig} سيجارة</b></p></div>
+  <div class="card mt-4"><h3 class="font-bold">✍️ تسجيل اليوم</h3><div class="grid grid-cols-3 gap-2 mt-3"><div><label>🚬 سجاير</label><input id="cig" type="number" value="${todayLog?todayLog.cig:0}"></div><div><label>💨 فيب</label><input id="vape" type="number" value="${todayLog?todayLog.vape:0}"></div><div><label>🫧 شيشة</label><input id="shisha" type="number" value="${todayLog?todayLog.shisha:0}"></div></div><input id="note" placeholder="ملاحظات..." value="${esc(myNotes[today()]||'')}"><button onclick="saveLog()" class="w-full bg-black text-white py-3 rounded-xl mt-3 font-bold">${todayLog?'تعديل التسجيل':'حفظ + كسب نقاط'}</button></div>
+  <div class="card mt-4"><h3 class="font-bold">📊 آخر تسجيلات</h3>${logs.slice(-5).reverse().map(l=>`<div class="border-b py-2 text-sm"><div class="flex justify-between"><span>${l.date}</span><span>🚬 ${l.cig} • 💨 ${l.vape} • 🫧 ${l.shisha}</span><b class="text-green-600">+${l.pts}</b></div>${myNotes[l.date]?`<p class="text-xs text-gray-500 mt-1">📝 ${esc(myNotes[l.date])}</p>`:''}</div>`).join('')||'<p class="text-sm text-gray-400">لسه مفيش تسجيلات</p>'}</div>
+  ${u.role=='admin'?`<button onclick="adminMode=true;render()" class="w-full bg-amber-400 py-3 rounded-xl mt-4 font-bold">👑 افتح لوحة الأدمن</button>`:''}`;
 }
+
 function adminView(u){
   let members=DB.users.filter(x=>x.role!='admin');
-  return `<div class="flex justify-between"><h1 class="text-2xl font-black">👑 لوحة الأدمن</h1><button onclick="adminMode=false;render()" class="bg-white px-3 py-2 rounded-full border text-sm">رجوع</button></div><p class="text-sm text-gray-500">أهلا يا ${esc(u.name)}</p><div class="card mt-4"><h3 class="font-bold">👥 الأعضاء (${members.length})</h3>${members.map(m=>{let ml=DB.logs.filter(x=>x.userId==m.id);return `<div class="border rounded-xl p-3 mt-2"><b>${esc(m.name)}</b><p class="text-xs text-gray-500">${m.age} سنة • ${m.height} سم • ${m.weight} كجم • ${m.email}</p><p class="text-xs">سجل ${ml.length} يوم • ${ml.reduce((a,x)=>a+x.cig,0)} سيجارة • ${m.points||0} ⭐</p><button onclick="delUser(${m.id})" class="text-red-500 text-xs">حذف</button></div>`}).join('')||'<p class="text-sm text-gray-400">لسه مفيش أعضاء</p>'}</div><div class="card mt-4"><h3 class="font-bold">⚙️ الخطة الموحدة</h3>${PLAN.map((p,i)=>`<div class="grid grid-cols-4 gap-1 mt-2 text-sm"><b>أسبوع ${p.w}</b><input id="pc${i}" type="number" value="${p.cig}"><input id="pv${i}" type="number" value="${p.vape}"><input id="ps${i}" type="number" value="${p.shisha}"></div>`).join('')}<button onclick="savePlan()" class="w-full bg-black text-white py-2 rounded-xl mt-3">حفظ الخطة</button></div>`
+  let totalLogs=DB.logs.filter(x=>members.some(m=>m.id==x.userId)).length;
+  let totalCig=DB.logs.reduce((a,x)=>a+x.cig,0);
+  let avgPts=members.length?Math.round(members.reduce((a,m)=>a+(m.points||0),0)/members.length):0;
+  let filtered=members.filter(m=>{
+    let okSearch=!adminSearch||m.name.toLowerCase().includes(adminSearch.toLowerCase())||m.email.toLowerCase().includes(adminSearch.toLowerCase());
+    return okSearch;
+  });
+  return `<div class="flex justify-between items-center"><div><h1 class="text-2xl font-black">👑 لوحة الأدمن</h1><p class="text-sm text-gray-500">أهلا يا ${esc(u.name)} • خطة 90 يوم من 20 لصفر</p></div><button onclick="adminMode=false;render()" class="bg-white px-3 py-2 rounded-full border text-sm">رجوع</button></div>
+  <div class="grid grid-cols-2 gap-2 mt-4">
+  <div class="card text-center"><div class="text-2xl">👥</div><b class="text-xl">${members.length}</b><p class="text-xs text-gray-500">عضو</p></div>
+  <div class="card text-center"><div class="text-2xl">📝</div><b class="text-xl">${totalLogs}</b><p class="text-xs text-gray-500">يوم تسجيل</p></div>
+  <div class="card text-center"><div class="text-2xl">🚬</div><b class="text-xl">${totalCig}</b><p class="text-xs text-gray-500">سيجارة</p></div>
+  <div class="card text-center"><div class="text-2xl">⭐</div><b class="text-xl">${avgPts}</b><p class="text-xs text-gray-500">متوسط النقاط</p></div>
+  </div>
+  <div class="card mt-4"><h3 class="font-bold">🔍 بحث</h3><input placeholder="دور باسم او ايميل..." value="${esc(adminSearch)}" oninput="adminSearch=this.value;render()"></div>
+  <div class="card mt-4"><h3 class="font-bold">👥 الأعضاء (${filtered.length})</h3>${filtered.map(m=>{
+    let ml=DB.logs.filter(x=>x.userId==m.id);
+    let d=dayOf(m), w=weekOf(m), prog=Math.round(d/90*100);
+    let last=ml.length?ml[ml.length-1].date:'لسه مسجلش';
+    let ws=weekStart(m);
+    let wcig=ml.filter(x=>x.date>=ws).reduce((a,x)=>a+x.cig,0);
+    let isOpen=showMemberId==m.id;
+    return `<div class="border rounded-2xl p-3 mt-3 bg-gray-50"><div class="flex justify-between"><div><b>${esc(m.name)}</b><p class="text-xs text-gray-500">${esc(m.email)}</p><p class="text-xs text-gray-500">${m.age} سنة • ${m.height} سم • ${m.weight} كجم</p></div><div class="text-left"><span class="bg-amber-100 text-xs px-2 py-1 rounded-full font-bold">⭐ ${m.points||0}</span><p class="text-xs mt-1">اليوم ${d}/90</p></div></div><div class="w-full bg-white rounded-full h-2 mt-2"><div class="bg-green-500 h-2 rounded-full" style="width:${prog}%"></div></div><div class="grid grid-cols-3 gap-2 mt-3 text-center text-xs"><div class="bg-white rounded-xl p-2"><b>${ml.length}</b><p class="text-gray-500">يوم</p></div><div class="bg-white rounded-xl p-2"><b>${wcig} / ${PLAN[w-1].cig}</b><p class="text-gray-500">سجاير الاسبوع</p></div><div class="bg-white rounded-xl p-2"><b>${last}</b><p class="text-gray-500">اخر تسجيل</p></div></div><div class="flex gap-2 mt-3"><button onclick="showMemberId=${isOpen?null:m.id};render()" class="flex-1 bg-white border py-2 rounded-xl text-xs font-bold">${isOpen?'اخفاء':'عرض كل تسجيلاته 👁️'}</button><button onclick="delUser(${m.id})" class="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-xs font-bold">حذف</button></div>${isOpen?`<div class="mt-3 bg-white rounded-xl p-3">${ml.slice().reverse().map(l=>`<div class="flex justify-between border-b py-1.5 text-xs"><span>${l.date}</span><span>🚬 ${l.cig} • 💨 ${l.vape} • 🫧 ${l.shisha}</span><b>+${l.pts}</b></div>`).join('')||'<p class="text-xs text-gray-400">مفيش تسجيلات</p>'}</div>`:''}</div>`
+  }).join('')||'<p class="text-sm text-gray-400 mt-2">مفيش أعضاء</p>'}</div>
+  <div class="card mt-4"><h3 class="font-bold">⚙️ تعديل الخطة - 90 يوم</h3><div class="mt-3 rounded-xl border overflow-hidden"><div class="grid grid-cols-4 gap-0 bg-black text-white text-xs font-bold p-2"><span>الأسبوع</span><span>🚬 سجاير</span><span>💨 فيب</span><span>🫧 شيشة</span></div>${PLAN.map((p,i)=>`<div class="grid grid-cols-4 gap-1 items-center p-2 ${i%2==0?'bg-white':'bg-gray-50'} text-sm"><b>أسبوع ${p.w}</b><input id="pc${i}" class="admin-input" type="number" value="${p.cig}"><input id="pv${i}" class="admin-input" type="number" value="${p.vape}"><input id="ps${i}" class="admin-input" type="number" value="${p.shisha}"></div>`).join('')}</div><button onclick="savePlan()" class="w-full bg-black text-white py-3 rounded-xl mt-3 font-bold">حفظ الخطة ✅</button></div>`;
 }
+
 async function saveLog(){
-  let u=DB.users.find(x=>x.id==cur),p=PLAN[weekOf(u)-1],cig=+v('cig')||0,vape=+v('vape')||0,shisha=+v('shisha')||0,note=v('note');
-  let notes=JSON.parse(localStorage.getItem('notes_'+u.id)||'{}'); notes[today()]=note; localStorage.setItem('notes_'+u.id,JSON.stringify(notes));
+  let u=DB.users.find(x=>x.id==cur);
+  let p=PLAN[weekOf(u)-1];
+  let cig=+v('cig')||0, vape=+v('vape')||0, shisha=+v('shisha')||0, note=v('note');
+  let notes=JSON.parse(localStorage.getItem('notes_'+u.id)||'{}');
+  notes[today()]=note; localStorage.setItem('notes_'+u.id,JSON.stringify(notes));
   let old=DB.logs.find(x=>x.userId==u.id&&x.date==today());
   if(old){
-    let {error}=await supa.from('logs').update({cig,vape,shisha}).eq('user_id',u.id).eq('date',today());
-    if(error) return alert(error.message);
-    render(); alert('تم تعديل تسجيل اليوم ✅ من غير نقاط زيادة'); return;
+    let r=await supa.from('logs').update({cig,vape,shisha}).eq('user_id',u.id).eq('date',today());
+    if(r.error) return alert(r.error.message);
+    render(); alert('تم تعديل تسجيل اليوم ✅'); return;
   }
-  let pts=cig==0&&vape==0&&shisha==0?20:(cig<=Math.ceil(p.cig/7)?10:0);
-  let {error}=await supa.from('logs').insert([{user_id:u.id,date:today(),cig,vape,shisha,pts}]);
-  if(error) return alert(error.message);
+  let pts=(cig==0&&vape==0&&shisha==0)?20:(cig<=Math.ceil(p.cig/7)?10:0);
+  let r2=await supa.from('logs').insert([{user_id:u.id,date:today(),cig,vape,shisha,pts}]);
+  if(r2.error) return alert(r2.error.message);
   await supa.from('users').update({points:(u.points||0)+pts}).eq('id',u.id);
   render(); alert('تم الحفظ ✅ +'+pts+' نقطة');
 }
-function savePlan(){PLAN.forEach((p,i)=>{p.cig=+document.getElementById('pc'+i).value;p.vape=+document.getElementById('pv'+i).value;p.shisha=+document.getElementById('ps'+i).value});localStorage.setItem('plan',JSON.stringify(PLAN));alert('تم حفظ الخطة ✅ وهتظهر لكل الأعضاء');render()}
-async function delUser(id){if(confirm('تحذف العضو؟')){await supa.from('logs').delete().eq('user_id',id); await supa.from('users').delete().eq('id',id); render();}}
+
+function savePlan(){
+  PLAN.forEach((p,i)=>{
+    p.cig=+document.getElementById('pc'+i).value;
+    p.vape=+document.getElementById('pv'+i).value;
+    p.shisha=+document.getElementById('ps'+i).value;
+  });
+  localStorage.setItem('plan90',JSON.stringify(PLAN));
+  alert('تم حفظ الخطة ✅'); render();
+}
+
+async function delUser(id){
+  if(confirm('تحذف العضو؟')){
+    await supa.from('logs').delete().eq('user_id',id);
+    await supa.from('users').delete().eq('id',id);
+    render();
+  }
+}
 render();
-</script></body></html>
+</script>
+</body>
+</html>
